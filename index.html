@@ -1201,7 +1201,7 @@ body[data-pub] .partners .plogo + .plogo::before{background:var(--line)}
 .hero-spark span{font-size:clamp(34px,7vw,60px);font-weight:700;letter-spacing:.22em;line-height:1;color:var(--gold)}
 /* Fest logo above the SPARK badge. A JPEG has no see-through background, so it sits on a white card. */
 .hero-logo{display:flex;justify-content:center;margin:10px 0 8px}
-.hero-logo img{display:block;height:clamp(84px,18vw,140px);width:auto;max-width:min(82vw,420px);object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}
+.hero-logo img{display:block;height:clamp(120px,30vw,230px);width:auto;max-width:min(92vw,680px);object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}
 .hero-logo.boxed img{background:#fff;border-radius:16px;padding:10px 16px;filter:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .hero.v2 .title{margin-top:2px}
 .hero.v2 .tagline{margin-top:14px;font-size:clamp(15px,2.4vw,20px)}
@@ -2553,7 +2553,7 @@ VIEWS.home = () => {
       <p class="presents">YOJAK presents</p>
       ${fl ? `<div class="hero-logo${/\.jpe?g(\?|$)/i.test(fl) ? ' boxed' : ''}"><img src="${esc(fl)}" alt="${esc(s.event_name || 'STEM FEST')} logo" onerror="this.parentNode.remove()"></div>` : ''}
       ${fl ? '' : `<div class="hero-spark"><svg viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9B0"/><stop offset="1" stop-color="#E3BE78"/></linearGradient></defs><path fill="url(#spg)" d="M15 3l3.6 11.4L30 18l-11.4 3.6L15 33l-3.6-11.4L0 18l11.4-3.6z"/><path class="tw" fill="#fff" d="M29 2l1.3 3.7L34 7l-3.7 1.3L29 12l-1.3-3.7L24 7l3.7-1.3z"/></svg><span>SPARK</span></div>`}
-      <h1 class="title">${esc(s.event_name || 'STEM FEST 2026')}</h1>
+      <h1 class="title">${esc(fl ? String(s.event_name || '').replace(/stem\s*fest\s*2026/i, '').trim() : (s.event_name || 'STEM FEST 2026'))}</h1>
       <p class="tagline">Where Curiosity Becomes Career</p>
       <div class="when"><span>${icon('calendar')}${dateTxt ? esc(dateTxt) : 'Date to be announced'}</span><span>${icon('clock')}${isTbd(s.event_hours) ? 'Time to be announced' : esc(s.event_hours)}</span><span>${icon('pin')}${isTbd(s.venue_name) ? 'Venue to be announced' : esc(s.venue_name)}</span></div>
       ${heroTimer()}
@@ -2652,7 +2652,7 @@ VIEWS.projects = (cat) => {
   const centres = [...new Set(S.data.projects.map(p => p.centre).filter(c => c && !isTbd(c)))].sort();
   return {
     html: `<div class="wrap page">
-      <div class="mhero"><h1>Models on display</h1><p>Four corners, one theme. Pick a corner or search, then tap a model to read about it. Scan the QR code at a stall to rate it.${boardOn() ? ' <a href="#/raters" style="color:var(--gold)">Top raters win goodies</a>.' : ''}</p></div>
+      <div class="mhero"><h1>Models on display</h1><p>Four corners, one theme. Pick a corner or search, then tap a model to read about it. Scan the QR code at a stall to rate it.</p></div>
       <div class="corner-pick" role="group" aria-label="Filter by corner">
         ${['All', ...CATS_PUB].map(c => `<button class="cpick ${c === 'All' ? 'c-all' : 'c-' + CAT_CLS[c]}" data-cat="${c}" aria-pressed="${S.filter.cat === c}">${c === 'All' ? icon('grid') : icon(CAT_ICON[c])}<b>${c === 'All' ? 'All corners' : catLabel(c)}</b><small>${c === 'All' ? S.data.projects.length : projectsIn(c).length} ${c === 'All' ? 'models' : CAT_SUBJ[c]}</small></button>`).join('')}
       </div>
@@ -2746,7 +2746,7 @@ function renderRateBox(p, st = {}) {
     const vals = st.vals || (mine ? mine.slice() : [0, 0, 0]);
     const askMe = !me() && !store.get('sf_me_skip');
     html = `<div class="votebox"><h2>${mine ? 'Change your rating' : 'Rate this model'}</h2><div class="pcnote">${icon('trophy')}<div><b>Your stars choose the People's Choice winner</b><p>Every rating counts towards the People's Choice award for the ${catFull(p.category)} corner. Talk to the students first, then rate honestly.</p><span class="mr">तुमचे मत People's Choice पुरस्कारासाठी मोजले जाईल. विद्यार्थ्यांशी बोला आणि प्रामाणिकपणे गुण द्या.</span></div></div>
-      ${askMe ? `<div class="idbox"><b>Win goodies for rating</b><p>The visitors who rate the most models win goodies. Add your name once. A mobile number is optional and only used to contact winners.</p>
+      ${askMe ? `<div class="idbox"><b>Add your name</b><p>Add your name once to appear on the Top raters list. A mobile number is optional and is never shown on this site.</p>
         <label class="field"><span>Your name</span><input id="myname" autocomplete="name" maxlength="40" value="${esc(st.idn || '')}"></label>
         <label class="field"><span>Mobile number (optional)</span><input id="mymob" type="tel" inputmode="numeric" autocomplete="tel" maxlength="17" value="${esc(st.idm || '')}"></label>
         <button type="button" class="linkbtn" id="idskip">Skip, rate without entering</button></div>` : ''}
@@ -2845,8 +2845,8 @@ function cleanMobile(m) {
 }
 function raterLine() {
   const m = me();
-  if (m) return `<p class="rater-line">Counting towards the goodies for <b>${esc(m.name)}</b>.${boardOn() ? ' <a href="#/raters">See top raters</a>' : ''}</p>`;
-  return `<p class="rater-line">Want to win goodies? <a href="#/raters">Add your name</a> and keep rating.</p>`;
+  if (m) return `<p class="rater-line">Ratings counted for <b>${esc(m.name)}</b>.${boardOn() ? ' <a href="#/raters">See top raters</a>' : ''}</p>`;
+  return `<p class="rater-line"><a href="#/raters">Add your name</a> to appear on the Top raters list.</p>`;
 }
 function goHash(h) { if (location.hash === h) render(); else location.hash = h; }
 
@@ -2944,9 +2944,9 @@ VIEWS.raters = () => {
     <button class="btn btn-primary btn-block" id="rsave">Save my details</button>`;
   return {
     html: `<div class="wrap page">
-      <div class="phead"><h1>Top raters</h1><p>Scan and rate models at their stalls to climb the list. The visitors who rate the most models win goodies.</p></div>
+      <div class="phead"><h1>Top raters</h1><p>Scan and rate models at their stalls to climb the list.</p></div>
       <section class="mecard" id="mecard">
-        ${m ? `<p>Entered as <b>${esc(m.name)}</b>${m.mobile ? `, mobile ${mask(m.mobile)}` : ''}. <button class="linkbtn" id="rchange">Change</button></p>` : `<p><b>Add your name to win goodies.</b> A mobile number is optional, only used to contact winners and never shown on this site.</p>${form()}`}
+        ${m ? `<p>Entered as <b>${esc(m.name)}</b>${m.mobile ? `, mobile ${mask(m.mobile)}` : ''}. <button class="linkbtn" id="rchange">Change</button></p>` : `<p><b>Add your name to appear on this list.</b> A mobile number is optional and never shown on this site.</p>${form()}`}
         <p class="muted" style="font-size:14px">You have rated ${count} ${count === 1 ? 'model' : 'models'} on this phone.</p>
       </section>
       ${!boardOn() ? '<p class="muted" style="margin-top:18px">The list is hidden right now.</p>' : rows.length ? `<ol class="raters">${rows.map((r, i) => `<li><span class="rk">${i + 1}</span><b>${esc(r.name)}</b><span class="cnt">${r.models} ${r.models === 1 ? 'model' : 'models'}<br>${r.corners} ${r.corners === 1 ? 'corner' : 'corners'}</span></li>`).join('')}</ol>
@@ -2958,7 +2958,7 @@ VIEWS.raters = () => {
         if (sv) sv.addEventListener('click', () => {
           const n = $('#rname').value.replace(/\s+/g, ' ').trim(), mob = $('#rmob').value.trim();
           const bad = !n ? 'Enter your name.' : (mob && !cleanMobile(mob)) ? 'Check the mobile number (10 digits), or leave it empty.' : '';
-          if (bad) { $('#mecard').innerHTML = `<p><b>Add your name to win goodies.</b></p>${form(bad, n, mob)}`; wire(); return; }
+          if (bad) { $('#mecard').innerHTML = `<p><b>Add your name to appear on this list.</b></p>${form(bad, n, mob)}`; wire(); return; }
           store.set('sf_me', JSON.stringify({ name: n.slice(0, 40), mobile: cleanMobile(mob) })); store.del('sf_me_skip');
           toast('Saved. Your next rating links all your ratings on this phone to your name.'); render();
         });
@@ -3479,7 +3479,7 @@ function adminDash() {
         <ul class="cchk">${(a.content || []).map(c => `<li class="${c.ok ? 'ok' : 'bad'}">${icon(c.ok ? 'check' : 'eye')}<span>${esc(c.text)}</span></li>`).join('')}</ul>
       </section>
 
-      <section class="dsec" id="a-raters"><h2 class="dsec-h">Top raters (goodies)</h2>
+      <section class="dsec" id="a-raters"><h2 class="dsec-h">Top raters</h2>
         ${(a.top_raters || []).length ? `<div class="tbl-wrap tbl-scroll"><table class="wide"><thead><tr><th>Rank</th><th>Name</th><th>Mobile</th><th>Models counted</th><th>All ratings</th><th>Corners</th></tr></thead><tbody>
           ${a.top_raters.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.name)}</td><td><a href="tel:${esc(x.mobile)}">${esc(x.mobile)}</a></td><td class="num-c"><b>${x.counted}</b></td><td class="num-c">${x.total}</td><td class="num-c">${x.corners}</td></tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">No named raters yet.</p>'}
