@@ -2540,7 +2540,8 @@ function scheduleStrip() {
 
 VIEWS.home = () => {
   const s = S.data.settings; const th = theme();
-  const yl = logoSrc(s.yojak_logo), fl = logoSrc(s.fest_logo); const pl = partnerList();
+  /* The home page top is maroon, so it uses the white text logo (fest_logo_white) when there is one */
+  const yl = logoSrc(s.yojak_logo), fl = logoSrc(s.fest_logo_white || s.fest_logo); const pl = partnerList();
   const heroImg = logoSrc(s.hero_image);
   const addr = !isTbd(s.venue_address) ? `<span class="addr">${esc(s.venue_address)}</span>` : '';
   const map = mapLink(s) ? `<a class="btn btn-gold" href="${esc(mapLink(s))}" target="_blank" rel="noopener">${icon('pin')}Open in Maps</a>` : '';
