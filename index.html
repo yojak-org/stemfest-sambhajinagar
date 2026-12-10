@@ -1199,6 +1199,10 @@ body[data-pub] .partners .plogo + .plogo::before{background:var(--line)}
 .hero-spark{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
 .hero-spark svg{width:clamp(34px,7vw,58px);height:auto;filter:drop-shadow(0 0 12px rgba(227,190,120,.6))}
 .hero-spark span{font-size:clamp(34px,7vw,60px);font-weight:700;letter-spacing:.22em;line-height:1;color:var(--gold)}
+/* Fest logo above the SPARK badge. A JPEG has no see-through background, so it sits on a white card. */
+.hero-logo{display:flex;justify-content:center;margin:10px 0 8px}
+.hero-logo img{display:block;height:clamp(84px,18vw,140px);width:auto;max-width:min(82vw,420px);object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}
+.hero-logo.boxed img{background:#fff;border-radius:16px;padding:10px 16px;filter:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .hero.v2 .title{margin-top:2px}
 .hero.v2 .tagline{margin-top:14px;font-size:clamp(15px,2.4vw,20px)}
 .when{margin-top:18px}
@@ -2547,6 +2551,7 @@ VIEWS.home = () => {
     html: `
     <section class="hero v2 ${heroImg ? 'has-img' : ''}" ${heroImg ? `style="--heroimg:url('${esc(heroImg)}')"` : ''}>${floaters()}<div class="wrap"><div class="hero-in">
       <p class="presents">YOJAK presents</p>
+      ${fl ? `<div class="hero-logo${/\.jpe?g(\?|$)/i.test(fl) ? ' boxed' : ''}"><img src="${esc(fl)}" alt="${esc(s.event_name || 'STEM FEST')} logo" onerror="this.parentNode.remove()"></div>` : ''}
       <div class="hero-spark"><svg viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9B0"/><stop offset="1" stop-color="#E3BE78"/></linearGradient></defs><path fill="url(#spg)" d="M15 3l3.6 11.4L30 18l-11.4 3.6L15 33l-3.6-11.4L0 18l11.4-3.6z"/><path class="tw" fill="#fff" d="M29 2l1.3 3.7L34 7l-3.7 1.3L29 12l-1.3-3.7L24 7l3.7-1.3z"/></svg><span>SPARK</span></div>
       <h1 class="title">${esc(s.event_name || 'STEM FEST 2026')}</h1>
       <p class="tagline">Where Curiosity Becomes Career</p>
@@ -3332,8 +3337,16 @@ function bindScorePanel(it, p) {
 }
 
 /* ---------- Admin ---------- */
+const PRINT_SUBS = ['qr', 'judgecards', 'envelopes', 'posters', 'sheets'];
 VIEWS.admin = (sub) => {
   if (!S.adminKey || !S.admin) return adminLogin(sub);
+  /* Print pages always load a fresh copy first, so newly added judges and models are never missing */
+  if (PRINT_SUBS.includes(sub) && S.printFresh !== sub) {
+    return { html: `<div class="loading"><div class="spin"></div>Loading the latest list</div>`, async mount() {
+      try { await fetchAdmin(true); } catch (e) { if (S.adminKey) toast('Could not load the latest list. Showing the last saved copy.'); }
+      S.printFresh = sub; render();
+    } };
+  }
   if (sub === 'qr') return qrSheet();
   if (sub === 'sheets') return scoreSheets();
   if (sub === 'judgecards') return judgeCards();
@@ -3802,8 +3815,62 @@ function poppers() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
 }
 let revealIdx = 0;
+/* Before the slides: a status check. The announcement always opens; warnings are shown, not enforced. */
+function revealWarnings() {
+  const a = S.admin, s = a.settings || {}, cut = a.cutoffs || {}, un = a.unscored || {};
+  const unN = CATS.reduce((n, c) => n + (un[c] || []).length, 0);
+  const fin = !!finalRes();
+  const tie = fin ? finalHasTie() : hasTies();
+  const fmt = v => v ? new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
+  return [
+    { ok: toBool(s.judging_locked) || !!cut.judging_closed_at, yes: 'Judging is locked' + (cut.judging_closed_at ? ' (since ' + fmt(cut.judging_closed_at) + ')' : ''), no: 'Judging is not locked' },
+    { ok: !toBool(s.voting_open) || !!cut.voting_closed_at, yes: 'Visitor rating is closed' + (cut.voting_closed_at ? ' (since ' + fmt(cut.voting_closed_at) + ')' : ''), no: 'Visitor rating is still open' },
+    { ok: fin, yes: 'Results are finalised', no: 'Results are not finalised, so the slides will use the current scores' },
+    { ok: !unN, yes: 'Every model has at least one judge score', no: unN + (unN === 1 ? ' model has' : ' models have') + ' no judge score' },
+    { ok: !tie, yes: 'No exact ties for a winning place', no: 'There is an exact tie for a winning place' }
+  ];
+}
+function revealCheck() {
+  if (!S.revealFresh) {
+    return { html: `<div class="loading"><div class="spin"></div>Checking the latest results</div>`, async mount() {
+      try { await fetchAdmin(true); } catch (e) { if (S.adminKey) toast('Could not load the latest results. Showing the last saved copy.'); }
+      S.revealFresh = Date.now(); render();
+    } };
+  }
+  S.revealFresh = 0;   /* load again next time this check opens */
+  const w = revealWarnings(); const bad = w.filter(x => !x.ok);
+  const fin = !!finalRes();
+  return {
+    html: `<div class="wrap page narrow"><div class="card rv-check" style="margin-top:24px;display:grid;gap:14px">
+      <div><p class="adm-kick">${esc(S.data.settings.event_name || 'STEM FEST')}</p><h1 style="margin:0">Winner Announcement</h1></div>
+      <p style="margin:0">${bad.length ? 'Check these before you go on stage. You can still continue.' : 'Everything is ready.'}</p>
+      <ul class="cchk">${w.map(x => `<li class="${x.ok ? 'ok' : 'bad'}">${icon(x.ok ? 'check' : 'eye')}<span>${esc(x.ok ? x.yes : x.no)}</span></li>`).join('')}</ul>
+      <div class="tools" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ${fin ? 'btn-ghost' : 'btn-primary'}" id="rvFin">${fin ? 'Finalise again' : 'Finalise now'}</button>
+        <button class="btn ${fin ? 'btn-primary' : 'btn-ghost'}" id="rvGo">${icon('screen')}Continue to slides</button>
+        <a class="btn btn-ghost" href="#/admin">Dashboard</a>
+      </div>
+    </div></div>`,
+    mount() {
+      $('#rvGo').addEventListener('click', () => {
+        if (bad.length && !confirm(bad.map(x => x.no).join('.\n') + '.\n\nContinue to the slides anyway?')) return;
+        S.revealGo = true; revealIdx = 0; render();
+      });
+      const fb = $('#rvFin');
+      fb.addEventListener('click', async () => {
+        const un = w[3].ok ? '' : w[3].no + '. ';
+        const lk = w[0].ok ? '' : 'Judging is not locked yet (judging_locked in Settings). ';
+        if (!confirm(un + lk + 'Freeze the winners now? The Winner Announcement and the public Results page will use exactly this list.')) return;
+        fb.disabled = true; fb.textContent = 'Finalising...';
+        try { const r = await apiPost({ action: 'finalise', key: S.adminKey }); if (!r.ok) throw new Error(r.error || 'failed'); toast('Results finalised'); render(); }
+        catch (e) { toast('Could not finalise: ' + (e.message || 'check the connection')); fb.disabled = false; fb.textContent = fin ? 'Finalise again' : 'Finalise now'; }
+      });
+    }
+  };
+}
+
 function revealSlides() {
-  const R0 = finalRes();
+  const R0 = finalRes() || S.admin.results;
   const out = [{ type: 'intro' }];
   CATS.forEach(c => {
     const j = R0[c].judges;
@@ -3902,14 +3969,13 @@ function slideHtml(sl) {
 }
 VIEWS.reveal = () => {
   if (!S.adminKey || !S.admin) return adminLogin();
-  if (!finalRes()) return { html: `<div class="wrap page narrow"><div class="card" style="margin-top:24px;display:grid;gap:12px"><h1 style="margin:0">Finalise the results first</h1><p>The Winner Announcement shows only finalised winners, so a late score cannot change them on stage. Open the dashboard, check the counts and press Finalise results.</p><a class="btn btn-primary" href="#/admin">Go to the dashboard</a></div></div>` };
+  if (!S.revealGo) return revealCheck();
   const slides = revealSlides();
   revealIdx = Math.min(revealIdx, slides.length - 1);
   return {
     html: `<div class="stage" id="stage"></div>`,
     mount() {
       document.body.classList.add('projector');
-      if (revealIdx === 0 && finalHasTie() && !confirm('There is an exact tie affecting a winning place. Check the dashboard first. Continue with the Winners reveal anyway?')) { location.hash = '#/admin'; return; }
       const stage = $('#stage');
       const show = () => {
         const sl = slides[revealIdx];
@@ -4038,7 +4104,9 @@ function render() {
   const [page = 'home', a] = route();
   document.body.toggleAttribute('data-pub', ['home','schedule','projects','project','guests','venue','results','help','raters'].includes(page));
   if (page !== 'reveal') document.body.classList.remove('projector');
-  const printPage = page === 'admin' && ['qr', 'judgecards', 'envelopes', 'posters', 'sheets'].includes(a);
+  const printPage = page === 'admin' && PRINT_SUBS.includes(a);
+  if (!printPage) S.printFresh = null;
+  if (page !== 'reveal') S.revealGo = false;
   if (page === 'reveal' || printPage) setBgFx(null);
   else if (page === 'project' && S.data) { const pr = findProject(a); setBgFx(pr ? pr.category : 'cycle'); }
   else setBgFx('cycle');
